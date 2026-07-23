@@ -201,11 +201,45 @@ _________________________________________________________ -->
             document.location.href = "/";
         }
         $.getJSON('/catalogue/' + id, function (data) {
+            function isSaleTag(tags) {
+                return tags && tags.indexOf("sale") > -1;
+            }
+
+            function formatPrice(price) {
+                var number = Number(price);
+                return Number.isFinite(number) ? number.toFixed(2) : null;
+            }
+
+            function renderPriceNode(price, sale) {
+                var formatted = formatPrice(price);
+                var $priceNode = $("<span>").addClass("price");
+
+                if (formatted === null) {
+                    return $priceNode.text("Price unavailable");
+                }
+
+                if (sale) {
+                    var salePrice = (Number(formatted) * 0.8).toFixed(2);
+                    $priceNode.append($("<del>").text("$" + formatted));
+                    $priceNode.append(document.createTextNode(" $" + salePrice));
+                } else {
+                    $priceNode.text("$" + formatted);
+                }
+
+                return $priceNode;
+            }
+
+            var sale = isSaleTag(data.tag);
             $("#title").text(data.name);
             $("#breadcrumb").text(data.name);
-            $("#price").text("$" + data.price.toFixed(2));
+            $("#price").empty().append(renderPriceNode(data.price, sale));
             $("#imageMain").attr("src", data.imageUrl[0]);
             $("#buttonCart").attr("onClick", "addToCart(\'" + data.id + "\')");
+            if (sale) {
+                $('.ribbon.sale').show();
+            } else {
+                $('.ribbon.sale').hide();
+            }
             var thumbHtml = "";
             for (var i = 0; i < data.imageUrl.length; i++) {
                 thumbHtml = thumbHtml +
@@ -220,8 +254,40 @@ _________________________________________________________ -->
 
             $.getJSON('/catalogue', {sort: "id", size: 3, tags: data.tag[0]}, function (data) {
                 if (data != null) {
+                    function isSaleTag(tags) {
+                        return tags && tags.indexOf("sale") > -1;
+                    }
+
+                    function formatPrice(price) {
+                        var number = Number(price);
+                        return Number.isFinite(number) ? number.toFixed(2) : null;
+                    }
+
+                    function renderPrice(price, sale) {
+                        var formatted = formatPrice(price);
+                        var $priceNode = $('<p>').addClass('price');
+
+                        if (formatted === null) {
+                            return $priceNode.text('Price unavailable');
+                        }
+
+                        if (sale) {
+                            $priceNode.append($('<del>').text('$' + formatted));
+                            $priceNode.append(document.createTextNode(' $' + (Number(formatted) * 0.8).toFixed(2)));
+                        } else {
+                            $priceNode.text('$' + formatted);
+                        }
+
+                        return $priceNode;
+                    }
+
+                    function renderSaleRibbon(sale) {
+                        return sale ? '<div class="ribbon sale"><div class="theribbon">SALE</div><div class="ribbon-background"></div></div>' : '';
+                    }
+
                     $.each(data, function (index, element) {
-                        $('#products').append('<div class="col-md-3 col-sm-4">\
+                        var sale = isSaleTag(element.tag);
+                        var $product = $('<div class="col-md-3 col-sm-4">\
                             <div class="product same-height">\
                                     <div class="flip-container">\
                                         <div class="flipper">\
@@ -240,9 +306,10 @@ _________________________________________________________ -->
                                     <a href="detail.html?id=' + element.id + '" class="invisible">\
                                         <img src="img/product1.jpg" alt="" class="img-responsive">\
                                     </a>\
+                                    ' + renderSaleRibbon(sale) + '\
                                     <div class="text">\
                                         <h3><a href="detail.html?id=' + element.id + '">' + element.name + '</a></h3>\
-                                        <p class="price">$' + element.price + '</p>\
+                                        <div class="price-placeholder"></div>\
                                         <p class="buttons">\
                                             <a href="detail.html?id=' + element.id + '" class="btn btn-default">View detail</a>\
                                             <a href="#" onclick="addToCart(\'' + element.id + '\')" class="btn btn-primary"><i class="fa fa-shopping-cart"></i>Add to cart</a>\
@@ -250,6 +317,9 @@ _________________________________________________________ -->
                                     </div>\
                                 </div>\
                             </div>');
+
+                        $product.find('.price-placeholder').replaceWith(renderPrice(element.price, sale));
+                        $('#products').append($product);
                     });
                 }
             });

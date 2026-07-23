@@ -181,6 +181,24 @@ _________________________________________________________ -->
                 $.ajaxSetup({
                     contentType: "application/json; charset=utf-8"
                 });
+
+                function isSaleTag(tags) {
+                    return tags && tags.indexOf("sale") > -1;
+                }
+
+                function formatPrice(price) {
+                    return parseFloat(price).toFixed(2);
+                }
+
+                function renderPrice(price, sale) {
+                    var formatted = formatPrice(price);
+                    return sale ? '<p class="price"><del>$' + formatted + '</del> $' + (parseFloat(formatted) * 0.8).toFixed(2) + '</p>' : '<p class="price">$' + formatted + '</p>';
+                }
+
+                function renderSaleRibbon(sale) {
+                    return sale ? '<div class="ribbon sale"><div class="theribbon">SALE</div><div class="ribbon-background"></div></div>' : '';
+                }
+
 		var baseSize = 3;
                 var size = $.query.get('size') ? $.query.get('size') : 6;
                 var page = $.query.get('page') ? $.query.get('page') : 1;
@@ -234,6 +252,7 @@ _________________________________________________________ -->
                 $.getJSON('/catalogue', {page: page, size: size, tags: tags}, function (data) {
                     if (data != null) {
                         $.each(data, function (index, element) {
+                            var sale = isSaleTag(element.tag);
                             $('#products').append('<div class="col-md-4 col-sm-6">\
                             <div class="product">\
                                     <div class="flip-container">\
@@ -253,9 +272,10 @@ _________________________________________________________ -->
                                     <a href="detail.html?id=' + element.id + '" class="invisible">\
                                         <img src="img/product1.jpg" alt="" class="img-responsive">\
                                     </a>\
+                                    ' + renderSaleRibbon(sale) + '\
                                     <div class="text">\
                                         <h3><a href="detail.html?id=' + element.id + '">' + element.name + '</a></h3>\
-                                        <p class="price">$' + element.price + '</p>\
+                                        ' + renderPrice(element.price, sale) + '\
                                         <p class="buttons">\
                                             <a href="detail.html?id=' + element.id + '" class="btn btn-default">View detail</a>\
                                             <a href="#" onclick="addToCart(\'' + element.id + '\')" class="btn btn-primary"><i class="fa fa-shopping-cart"></i>Add to cart</a>\
